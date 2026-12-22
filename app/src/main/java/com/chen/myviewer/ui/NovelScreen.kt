@@ -30,31 +30,16 @@ internal fun SavedNovelScreen(vm: NovelViewModel, reader: MainViewModel, back: (
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Surface(color = MaterialTheme.colorScheme.surface) {
             Column {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "返回书库") }
-                    Text(
-                        title?.novel?.name ?: "已保存的小说",
-                        Modifier.weight(1f).padding(end = 12.dp),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                DetailTopBar(
+                    title = title?.novel?.name ?: "已保存的小说",
+                    backDescription = "返回书库",
+                    onBack = back
+                )
                 HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
             }
         }
         error?.let {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.errorContainer,
-                modifier = Modifier.fillMaxWidth().padding(16.dp)
-            ) {
-                Text(it, Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onErrorContainer)
-            }
+            StatusBanner(message = it, tone = BannerTone.Error, modifier = Modifier.padding(top = 8.dp))
         }
         title?.let { saved ->
             Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
@@ -74,27 +59,26 @@ internal fun SavedNovelScreen(vm: NovelViewModel, reader: MainViewModel, back: (
             ) {
                 items(saved.novel.chapters, key = { it.url }) { chapter ->
                     val readable = chapter.url in available
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (readable) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (readable) 0.65f else 0.35f)),
+                    AppCard(
+                        onClick = { reader.open(saved.book, novel = saved, novelChapter = chapter) },
+                        enabled = readable,
+                        containerColor = if (readable) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerLow,
+                        borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (readable) 0.6f else 0.35f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            Modifier.fillMaxWidth()
-                                .clickable(enabled = readable) { reader.open(saved.book, novel = saved, novelChapter = chapter) }
-                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
                                     chapter.name,
                                     fontWeight = FontWeight.Medium,
-                                    color = if (readable) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (readable) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                if (!readable) Text("没有本地正文", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (!readable) Text("没有本地正文", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
                             }
                             if (readable) Icon(Icons.Outlined.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

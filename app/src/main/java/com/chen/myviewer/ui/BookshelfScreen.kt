@@ -133,64 +133,32 @@ internal fun Bookshelf(
             }
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainer) {
-                    Row(Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        listOf("全部", "小说", "漫画").forEach { label ->
-                            val selected = filter == label
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                modifier = Modifier
-                                    .height(32.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .selectable(selected = selected, role = Role.Tab) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onFilter(label)
-                                    }
-                            ) {
-                                Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-                                    Text(
-                                        label,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-                Box(Modifier.width(1.dp).height(20.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)))
-                Spacer(Modifier.width(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    listOf(null to "全部状态", false to "未读完", true to "已读完").forEach { (value, label) ->
-                        val selected = completion == value
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                            modifier = Modifier
-                                .height(32.dp)
-                                .clip(RoundedCornerShape(50))
-                                .selectable(selected = selected, role = Role.Tab) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onCompletion(value)
-                                }
-                                .semantics { contentDescription = "阅读状态：$label" }
-                        ) {
-                            Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                    color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
+                ChoiceSegments(
+                    options = listOf("全部" to "全部", "小说" to "小说", "漫画" to "漫画"),
+                    selected = filter,
+                    onSelect = onFilter,
+                    fill = false,
+                    itemHeight = 32.dp,
+                    itemHorizontalPadding = 10.dp,
+                    textStyle = MaterialTheme.typography.labelMedium
+                )
+                ChoiceSegments(
+                    options = listOf("ALL" to "全部状态", "false" to "未读完", "true" to "已读完"),
+                    selected = completion?.toString() ?: "ALL",
+                    onSelect = { id ->
+                        onCompletion(when (id) { "false" -> false; "true" -> true; else -> null })
+                    },
+                    fill = false,
+                    selectedColor = MaterialTheme.colorScheme.secondaryContainer,
+                    selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    itemHeight = 32.dp,
+                    itemHorizontalPadding = 8.dp,
+                    textStyle = MaterialTheme.typography.labelMedium,
+                    itemDescription = { _, label -> "阅读状态：$label" }
+                )
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -361,20 +329,23 @@ internal fun Bookshelf(
                     OutlinedButton(
                         onClick = { onBatchComplete(true) },
                         enabled = selectedIds.isNotEmpty(),
-                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(AppDimens.SmallRadius),
+                        modifier = Modifier.weight(1f).heightIn(min = 40.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                     ) { Text("标为已读完", maxLines = 1, style = MaterialTheme.typography.labelMedium) }
                     OutlinedButton(
                         onClick = { onBatchComplete(false) },
                         enabled = selectedIds.isNotEmpty(),
-                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(AppDimens.SmallRadius),
+                        modifier = Modifier.weight(1f).heightIn(min = 40.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                     ) { Text("标为未读完", maxLines = 1, style = MaterialTheme.typography.labelMedium) }
                     Button(
                         onClick = { confirmBatchRemove = true },
                         enabled = selectedIds.isNotEmpty(),
+                        shape = RoundedCornerShape(AppDimens.SmallRadius),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).heightIn(min = 40.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                     ) { Text("移出书架", maxLines = 1, style = MaterialTheme.typography.labelMedium) }
                 }
@@ -483,7 +454,7 @@ internal fun ResumeBookCard(row: LibraryBook, open: () -> Unit, subtitle: String
     Surface(
         onClick = open,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
         shadowElevation = 0.dp
@@ -516,8 +487,15 @@ internal fun ResumeBookCard(row: LibraryBook, open: () -> Unit, subtitle: String
                 )
                 subtitle?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)) }
             }
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, shadowElevation = 2.dp) {
-                Icon(Icons.Outlined.PlayArrow, null, Modifier.padding(9.dp).size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+                shadowElevation = 2.dp
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.PlayArrow, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
+                }
             }
         }
     }

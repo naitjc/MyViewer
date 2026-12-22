@@ -29,14 +29,12 @@ internal fun rememberFolderDownloadPicker(bookId: String, vm: FolderDownloadView
 internal fun FolderDownloadStatus(vm: FolderDownloadViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     state.message?.let { message ->
-        Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), shape = MaterialTheme.shapes.medium) {
-            Column(Modifier.padding(horizontal = 12.dp)) {
-                if (state.running) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    TextButton(onClick = if (state.running) vm::cancel else vm::dismiss) { Text(if (state.running) "取消保存" else "关闭") }
-                }
-            }
-        }
+        StatusBanner(
+            message = message,
+            tone = BannerTone.Info,
+            linearProgress = state.running,
+            actionLabel = if (state.running) "取消保存" else "关闭",
+            onAction = if (state.running) vm::cancel else vm::dismiss
+        )
     }
 }

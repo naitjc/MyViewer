@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -180,12 +181,7 @@ fun ViewerApp(vm: MainViewModel) {
                         titleContentColor = MaterialTheme.colorScheme.onSurface,
                     ),
                     title = {
-                        Text(
-                            listOf("书库", "发现", "历史", "设置")[tab],
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.3).sp,
-                            modifier = Modifier.clearAndSetSemantics { contentDescription = listOf("书库", "发现", "历史", "设置")[tab]; heading() }
-                        )
+                        AppScreenTitle(listOf("书库", "发现", "历史", "设置")[tab])
                     },
                     actions = {
                         if (tab == 0) {
@@ -311,12 +307,23 @@ fun ViewerApp(vm: MainViewModel) {
         }
         loading?.let { loadingBook ->
             BackHandler { vm.closeReader() }
-            AlertDialog(onDismissRequest = { vm.closeReader() }, title = { Text("正在打开") }, text = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) { CircularProgressIndicator(Modifier.size(24.dp)); Text(loadingBook.title) } }, confirmButton = {}, dismissButton = { TextButton(onClick = { vm.closeReader() }) { Text("取消") } })
+            AlertDialog(
+                onDismissRequest = { vm.closeReader() },
+                title = { Text("正在打开", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) },
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.5.dp)
+                        Text(loadingBook.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                },
+                confirmButton = {},
+                dismissButton = { TextButton(onClick = { vm.closeReader() }) { Text("取消") } }
+            )
         }
         if (sourceDialog) AlertDialog(onDismissRequest = { sourceDialog = false }, title = { Text("导入本地书籍") }, text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("支持 TXT 小说和 ZIP 漫画。", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             ImportOptionTile(
-                icon = Icons.Outlined.InsertDriveFile,
+                icon = Icons.AutoMirrored.Outlined.InsertDriveFile,
                 title = "选择文件，可多选",
                 caption = "TXT 小说或 ZIP 漫画",
                 onClick = { sourceDialog = false; files.launch(arrayOf("*/*")) }
@@ -327,7 +334,13 @@ fun ViewerApp(vm: MainViewModel) {
                 caption = "批量导入文件夹中的书籍",
                 onClick = { sourceDialog = false; folder.launch(null) }
             )
-            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(recursive, { recursive = it }); Text("扫描子文件夹") }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            SettingSwitchRow(
+                title = "扫描子文件夹",
+                caption = "仅对文件夹扫描生效",
+                checked = recursive,
+                onCheckedChange = { recursive = it }
+            )
         } }, confirmButton = { TextButton(onClick = { sourceDialog = false }) { Text("关闭") } })
         importing?.let { ImportDialog(it, vm) }
         if (managing != null) {
@@ -340,7 +353,7 @@ fun ViewerApp(vm: MainViewModel) {
             ) {
                 Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp)) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
@@ -394,7 +407,7 @@ fun ViewerApp(vm: MainViewModel) {
                         "移出书架后仍保留文件、进度、书签和历史。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
                     )
                 }
             }
@@ -423,9 +436,20 @@ fun ViewerApp(vm: MainViewModel) {
                 }
             )
         }
-        if (error != null) AlertDialog(onDismissRequest = { vm.error.value = null }, title = { Text("暂时无法打开") }, text = { Text(error!!) }, confirmButton = {
-            failedBook?.takeIf { it.storage != "ONLINE" }?.let { failed -> TextButton(onClick = { vm.error.value = null; relinking = failed; relink.launch(arrayOf("*/*")) }) { Text("重新定位文件") } }
-        }, dismissButton = { TextButton(onClick = { vm.error.value = null }) { Text("关闭") } })
+        if (error != null) AlertDialog(
+            onDismissRequest = { vm.error.value = null },
+            icon = { Icon(Icons.Outlined.ErrorOutline, null) },
+            title = { Text("暂时无法打开") },
+            text = { Text(error!!) },
+            confirmButton = {
+                failedBook?.takeIf { it.storage != "ONLINE" }?.let { failed ->
+                    TextButton(onClick = { vm.error.value = null; relinking = failed; relink.launch(arrayOf("*/*")) }) {
+                        Text("重新定位文件")
+                    }
+                }
+            },
+            dismissButton = { TextButton(onClick = { vm.error.value = null }) { Text("关闭") } }
+        )
     }
 }
 
@@ -532,23 +556,136 @@ internal fun progressLabel(row: LibraryBook): String = when {
 
 @Composable
 private fun ImportDialog(ui: ImportUi, vm: MainViewModel) {
-    AlertDialog(onDismissRequest = vm::dismissImport, title = { Text(if (ui.result != null) "导入结果" else "导入书籍") }, text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(ui.message)
-        when {
-            ui.busy -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            ui.result != null -> {
-                Text("新增 ${ui.result.added} 本 · 已存在 ${ui.result.existing} 本")
-                if (ui.result.failures.isNotEmpty()) LazyColumn(Modifier.heightIn(max = 240.dp)) { items(ui.result.failures) { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 6.dp)) } }
+    AlertDialog(
+        onDismissRequest = vm::dismissImport,
+        title = { Text(if (ui.result != null) "导入结果" else "导入书籍") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(ui.message, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                when {
+                    ui.busy -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                    ui.result != null -> {
+                        Surface(
+                            shape = RoundedCornerShape(AppDimens.SmallRadius),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Outlined.CheckCircle, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                Text(
+                                    "新增 ${ui.result.added} 本 · 已存在 ${ui.result.existing} 本",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                        if (ui.result.failures.isNotEmpty()) {
+                            Surface(
+                                shape = RoundedCornerShape(AppDimens.SmallRadius),
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                LazyColumn(
+                                    Modifier.heightIn(max = 220.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    items(ui.result.failures) {
+                                        Text(it, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    ui.candidates.isNotEmpty() -> {
+                        Surface(
+                            shape = RoundedCornerShape(AppDimens.SmallRadius),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            LazyColumn(
+                                Modifier.heightIn(max = 170.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                items(ui.candidates, key = { it.uri.toString() }) { candidate ->
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Icon(Icons.AutoMirrored.Outlined.InsertDriveFile, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(candidate.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
+                        }
+                        val directAllowed = ui.candidates.all { it.directAllowed }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AppCard(
+                                onClick = { vm.importCopy(false) },
+                                enabled = directAllowed,
+                                highlighted = !ui.copy && directAllowed,
+                                shape = RoundedCornerShape(AppDimens.SmallRadius),
+                                containerColor = when {
+                                    !directAllowed -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.6f)
+                                    !ui.copy -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+                                    else -> MaterialTheme.colorScheme.surfaceContainerLowest
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(!ui.copy, { vm.importCopy(false) }, enabled = directAllowed)
+                                    Column(Modifier.weight(1f).padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            "直接读取原文件",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            color = if (directAllowed) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                        )
+                                        Text(
+                                            if (directAllowed) "节省空间，原文件需保持可访问" else "来源未提供长期读取授权，本次需复制",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (directAllowed) 1f else 0.7f)
+                                        )
+                                    }
+                                }
+                            }
+                            AppCard(
+                                onClick = { vm.importCopy(true) },
+                                highlighted = ui.copy,
+                                shape = RoundedCornerShape(AppDimens.SmallRadius),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(ui.copy, { vm.importCopy(true) })
+                                    Column(Modifier.weight(1f).padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text("复制到应用", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                        Text("占用额外空间，复制后可独立阅读", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            ui.candidates.isNotEmpty() -> {
-                LazyColumn(Modifier.heightIn(max = 170.dp)) { items(ui.candidates, key = { it.uri.toString() }) { Text(it.name, maxLines = 2, modifier = Modifier.padding(vertical = 5.dp), style = MaterialTheme.typography.bodySmall) } }
-                HorizontalDivider()
-                val directAllowed = ui.candidates.all { it.directAllowed }
-                Row(Modifier.fillMaxWidth().clickable(enabled = directAllowed) { vm.importCopy(false) }, verticalAlignment = Alignment.CenterVertically) { RadioButton(!ui.copy, { vm.importCopy(false) }, enabled = directAllowed); Column { Text("直接读取原文件"); Text(if (directAllowed) "节省空间，原文件需保持可访问" else "来源未提供长期读取授权，本次需复制", style = MaterialTheme.typography.bodySmall) } }
-                Row(Modifier.fillMaxWidth().clickable { vm.importCopy(true) }, verticalAlignment = Alignment.CenterVertically) { RadioButton(ui.copy, { vm.importCopy(true) }); Column { Text("复制到应用"); Text("占用额外空间，复制后可独立阅读", style = MaterialTheme.typography.bodySmall) } }
+        },
+        confirmButton = {
+            if (!ui.busy) {
+                if (ui.result == null && ui.candidates.isNotEmpty()) TextButton(onClick = { vm.startImport() }) { Text("导入 ${ui.candidates.size} 本") }
+                else TextButton(onClick = vm::dismissImport) { Text("完成") }
             }
+        },
+        dismissButton = {
+            if (!ui.busy && ui.result == null) TextButton(onClick = vm::dismissImport) { Text("取消") }
         }
-    } }, confirmButton = { if (!ui.busy) { if (ui.result == null && ui.candidates.isNotEmpty()) TextButton(onClick = { vm.startImport() }) { Text("导入 ${ui.candidates.size} 本") } else TextButton(onClick = vm::dismissImport) { Text("完成") } } }, dismissButton = { if (!ui.busy && ui.result == null) TextButton(onClick = vm::dismissImport) { Text("取消") } })
+    )
 }
 
 @Composable
@@ -587,6 +724,7 @@ private fun ImportOptionTile(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -607,6 +745,7 @@ private fun ImportOptionTile(
                 Text(title, style = MaterialTheme.typography.titleSmall)
                 Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            Icon(Icons.Outlined.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

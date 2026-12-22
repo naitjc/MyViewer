@@ -71,8 +71,8 @@ fun ReadingSettings(settings: ReaderSettings, update: (ReaderSettings) -> Unit, 
                     val selected = palette.id == choice.id
                     Surface(
                         onClick = { update(settings.copy(background = choice.id)) },
-                        modifier = Modifier.weight(1f).height(58.dp).semantics { this.selected = selected },
-                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f).height(56.dp).semantics { this.selected = selected },
+                        shape = RoundedCornerShape(AppDimens.SmallRadius),
                         color = choice.paper,
                         border = BorderStroke(
                             if (selected) 2.dp else 1.dp,
@@ -100,22 +100,16 @@ fun ReadingSettings(settings: ReaderSettings, update: (ReaderSettings) -> Unit, 
             }
         }
         if (readingMode != null) ReaderChoice("阅读方式", listOf("PAGE" to "翻页", "SCROLL" to "连续"), readingMode, onMode)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("翻页动画", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("SLIDE" to "平移", "CURL" to "仿真翻书").forEach { (id, label) ->
-                    val selected = settings.animation == id
-                    FilterChip(
-                        selected = selected,
-                        onClick = { update(settings.copy(animation = id)) },
-                        label = { Text(label, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) },
-                        shape = RoundedCornerShape(10.dp),
-                        colors = shelfChipColors(),
-                        border = shelfChipBorder(selected),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
+            ChoiceSegments(
+                options = listOf("SLIDE" to "平移", "CURL" to "仿真翻书"),
+                selected = settings.animation,
+                onSelect = { update(settings.copy(animation = it)) },
+                fill = true,
+                trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
+                itemHeight = 36.dp
+            )
         }
         BrightnessSettings(settings, update)
         ReaderDisplaySwitches(settings, update)
@@ -125,30 +119,18 @@ fun ReadingSettings(settings: ReaderSettings, update: (ReaderSettings) -> Unit, 
 @Composable
 internal fun ReaderDisplaySwitches(settings: ReaderSettings, update: (ReaderSettings) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("沉浸式全屏", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                Text("阅读时隐藏系统状态栏与导航栏", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.width(8.dp))
-            Switch(
-                checked = settings.immersiveMode,
-                onCheckedChange = { update(settings.copy(immersiveMode = it)) },
-                modifier = Modifier.semantics { contentDescription = "沉浸式全屏" }
-            )
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("极简页脚状态栏", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                Text("在底部显示章节、进度、时间与电量", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.width(8.dp))
-            Switch(
-                checked = settings.showFooterBar,
-                onCheckedChange = { update(settings.copy(showFooterBar = it)) },
-                modifier = Modifier.semantics { contentDescription = "极简页脚状态栏" }
-            )
-        }
+        SettingSwitchRow(
+            title = "沉浸式全屏",
+            caption = "阅读时隐藏系统状态栏与导航栏",
+            checked = settings.immersiveMode,
+            onCheckedChange = { update(settings.copy(immersiveMode = it)) }
+        )
+        SettingSwitchRow(
+            title = "极简页脚状态栏",
+            caption = "在底部显示章节、进度、时间与电量",
+            checked = settings.showFooterBar,
+            onCheckedChange = { update(settings.copy(showFooterBar = it)) }
+        )
     }
 }
 
@@ -156,9 +138,7 @@ internal fun ReaderDisplaySwitches(settings: ReaderSettings, update: (ReaderSett
 private fun SettingValue(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-        Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = .1f)) {
-            Text(value, Modifier.padding(horizontal = 9.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-        }
+        ValuePill(value)
     }
 }
 
@@ -228,21 +208,15 @@ internal fun BrightnessSettings(settings: ReaderSettings, update: (ReaderSetting
 
 @Composable
 internal fun ReaderChoice(label: String, options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { (id, text) ->
-                val isSelected = selected == id
-                FilterChip(
-                    selected = isSelected,
-                    onClick = { onSelect(id) },
-                    label = { Text(text, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal) },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = shelfChipColors(),
-                    border = shelfChipBorder(isSelected)
-                )
-            }
-        }
+        ChoiceSegments(
+            options = options,
+            selected = selected,
+            onSelect = onSelect,
+            fill = true,
+            trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
+            itemHeight = 36.dp
+        )
     }
 }

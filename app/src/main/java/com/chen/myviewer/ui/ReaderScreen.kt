@@ -13,6 +13,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -25,6 +26,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -40,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -192,7 +195,7 @@ fun ReaderScreen(vm: MainViewModel, session: ReaderSession, settings: ReaderSett
                     Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = close) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "返回书架") }
                         Column(Modifier.weight(1f)) {
-                            Text(session.book.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+                            Text(session.book.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             session.chapter?.let { Text(it.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall) }
                             session.novelChapter?.let { Text(it.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall) }
                         }
@@ -216,63 +219,81 @@ fun ReaderScreen(vm: MainViewModel, session: ReaderSession, settings: ReaderSett
                     border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                     shadowElevation = 5.dp
                 ) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                         session.onlineTitle?.let { title ->
                             val chapters = title.manga.chapters.orEmpty().asReversed()
                             val current = chapters.indexOfFirst { it.key == session.chapter?.key }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = { pauseAutomatic(); vm.open(title.book, title, chapters[current - 1]) }, enabled = current > 0) {
-                                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, null, Modifier.size(18.dp))
-                                    Text("上一章")
-                                }
-                                TextButton(onClick = { sheet = "online-chapters" }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
-                                    Text("章节目录", style = MaterialTheme.typography.labelLarge)
-                                }
-                                TextButton(onClick = { pauseAutomatic(); vm.open(title.book, title, chapters[current + 1]) }, enabled = current >= 0 && current < chapters.lastIndex) {
-                                    Text("下一章")
-                                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
+                            Surface(
+                                shape = RoundedCornerShape(AppDimens.SmallRadius),
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
+                            ) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = { pauseAutomatic(); vm.open(title.book, title, chapters[current - 1]) }, enabled = current > 0) {
+                                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, null, Modifier.size(18.dp))
+                                        Text("上一章")
+                                    }
+                                    TextButton(onClick = { sheet = "online-chapters" }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                                        Text("章节目录", style = MaterialTheme.typography.labelLarge)
+                                    }
+                                    TextButton(onClick = { pauseAutomatic(); vm.open(title.book, title, chapters[current + 1]) }, enabled = current >= 0 && current < chapters.lastIndex) {
+                                        Text("下一章")
+                                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
+                                    }
                                 }
                             }
                         }
                         session.novelTitle?.let { title ->
                             val chapters = title.novel.chapters
                             val current = chapters.indexOfFirst { it.url == session.novelChapter?.url }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = { pauseAutomatic(); vm.open(title.book, novel = title, novelChapter = chapters[current - 1]) }, enabled = current > 0) {
-                                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, null, Modifier.size(18.dp))
-                                    Text("上一章")
-                                }
-                                TextButton(onClick = { sheet = "novel-chapters" }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
-                                    Text("章节目录", style = MaterialTheme.typography.labelLarge)
-                                }
-                                TextButton(onClick = { pauseAutomatic(); vm.open(title.book, novel = title, novelChapter = chapters[current + 1]) }, enabled = current >= 0 && current < chapters.lastIndex) {
-                                    Text("下一章")
-                                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
+                            Surface(
+                                shape = RoundedCornerShape(AppDimens.SmallRadius),
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
+                            ) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = { pauseAutomatic(); vm.open(title.book, novel = title, novelChapter = chapters[current - 1]) }, enabled = current > 0) {
+                                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, null, Modifier.size(18.dp))
+                                        Text("上一章")
+                                    }
+                                    TextButton(onClick = { sheet = "novel-chapters" }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                                        Text("章节目录", style = MaterialTheme.typography.labelLarge)
+                                    }
+                                    TextButton(onClick = { pauseAutomatic(); vm.open(title.book, novel = title, novelChapter = chapters[current + 1]) }, enabled = current >= 0 && current < chapters.lastIndex) {
+                                        Text("下一章")
+                                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
+                                    }
                                 }
                             }
                         }
                         if (session.text != null && session.novelTitle == null) {
                             val chapters = session.text.chapters
                             val current = chapters.indexOfLast { it.offset <= session.position.textOffset }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = {
-                                    val target = chapters[current - 1].offset
-                                    if (target != session.position.textOffset) recordUndo()
-                                    vm.seekText(target)
-                                }, enabled = current > 0) {
-                                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, null, Modifier.size(18.dp))
-                                    Text("上一章")
-                                }
-                                TextButton(onClick = { sheet = "chapters" }, modifier = Modifier.weight(1f), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
-                                    Text(session.text.chapterAt(session.position.textOffset), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
-                                }
-                                TextButton(onClick = {
-                                    val target = chapters[current + 1].offset
-                                    if (target != session.position.textOffset) recordUndo()
-                                    vm.seekText(target)
-                                }, enabled = current < chapters.lastIndex) {
-                                    Text("下一章")
-                                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
+                            Surface(
+                                shape = RoundedCornerShape(AppDimens.SmallRadius),
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
+                            ) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = {
+                                        val target = chapters[current - 1].offset
+                                        if (target != session.position.textOffset) recordUndo()
+                                        vm.seekText(target)
+                                    }, enabled = current > 0) {
+                                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, null, Modifier.size(18.dp))
+                                        Text("上一章")
+                                    }
+                                    TextButton(onClick = { sheet = "chapters" }, modifier = Modifier.weight(1f), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                                        Text(session.text.chapterAt(session.position.textOffset), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
+                                    }
+                                    TextButton(onClick = {
+                                        val target = chapters[current + 1].offset
+                                        if (target != session.position.textOffset) recordUndo()
+                                        vm.seekText(target)
+                                    }, enabled = current < chapters.lastIndex) {
+                                        Text("下一章")
+                                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
+                                    }
                                 }
                             }
                         }
@@ -287,14 +308,14 @@ fun ReaderScreen(vm: MainViewModel, session: ReaderSession, settings: ReaderSett
                                 vm.seekComic(target)
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        Spacer(Modifier.height(6.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (session.text != null) {
-                                ReaderAction(Icons.AutoMirrored.Outlined.FormatListBulleted, "目录", "章节目录") { sheet = if (session.novelTitle != null) "novel-chapters" else "chapters" }
-                                ReaderAction(Icons.Outlined.Bookmarks, "书签", "手动书签") { sheet = "bookmarks" }
-                            } else ReaderAction(Icons.Outlined.Numbers, "页码", "阅读进度") { sheet = "jump" }
-                            ReaderAction(Icons.Outlined.PlayArrow, "自动阅读", "自动阅读") { sheet = "automatic" }
-                            ReaderAction(Icons.Outlined.Settings, "设置", "阅读设置") { sheet = "settings" }
+                                ReaderAction(Icons.AutoMirrored.Outlined.FormatListBulleted, "目录", "章节目录", Modifier.weight(1f)) { sheet = if (session.novelTitle != null) "novel-chapters" else "chapters" }
+                                ReaderAction(Icons.Outlined.Bookmarks, "书签", "手动书签", Modifier.weight(1f)) { sheet = "bookmarks" }
+                            } else ReaderAction(Icons.Outlined.Numbers, "页码", "阅读进度", Modifier.weight(1f)) { sheet = "jump" }
+                            ReaderAction(Icons.Outlined.PlayArrow, "自动阅读", "自动阅读", Modifier.weight(1f)) { sheet = "automatic" }
+                            ReaderAction(Icons.Outlined.Settings, "设置", "阅读设置", Modifier.weight(1f)) { sheet = "settings" }
                         }
                     }
                 }
@@ -310,8 +331,17 @@ fun ReaderScreen(vm: MainViewModel, session: ReaderSession, settings: ReaderSett
             )
         }
         if (automatic.running) {
-            FilledTonalButton(onClick = pauseAutomatic, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp)) {
-                Icon(Icons.Outlined.Pause, null); Spacer(Modifier.width(8.dp)); Text("暂停自动阅读")
+            MaterialTheme(colorScheme = menuColorScheme) {
+                FilledTonalButton(
+                    onClick = pauseAutomatic,
+                    shape = RoundedCornerShape(50),
+                    elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 3.dp),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp)
+                ) {
+                    Icon(Icons.Outlined.Pause, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("暂停自动阅读", fontWeight = FontWeight.Medium)
+                }
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (menu) with(density) { menuHeight.toDp() } + 8.dp else 16.dp))
@@ -325,16 +355,15 @@ fun ReaderScreen(vm: MainViewModel, session: ReaderSession, settings: ReaderSett
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
             MaterialTheme(colorScheme = menuColorScheme) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).navigationBarsPadding()) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 16.dp).navigationBarsPadding()) {
                 when (active) {
                     "novel-chapters" -> {
-                        Text("章节目录", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(10.dp))
+                        SheetHeader("章节目录")
                         val title = session.novelTitle!!
                         val chapters = title.novel.chapters
                         val currentIndex = chapters.indexOfFirst { it.url == session.novelChapter?.url }.coerceAtLeast(0)
                         val listState = rememberLazyListState(initialFirstVisibleItemIndex = (currentIndex - 2).coerceAtLeast(0))
-                        LazyColumn(state = listState, modifier = Modifier.heightIn(max = 520.dp), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        LazyColumn(state = listState, modifier = Modifier.heightIn(max = 520.dp), contentPadding = PaddingValues(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             items(chapters, key = { it.url }) { chapter ->
                                 ChapterSheetRow(
                                     label = chapter.name,
@@ -347,13 +376,12 @@ fun ReaderScreen(vm: MainViewModel, session: ReaderSession, settings: ReaderSett
                         }
                     }
                     "online-chapters" -> {
-                        Text("章节目录", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(10.dp))
+                        SheetHeader("章节目录")
                         val title = session.onlineTitle!!
                         val chapters = title.manga.chapters.orEmpty()
                         val currentIndex = chapters.indexOfFirst { it.key == session.chapter?.key }.coerceAtLeast(0)
                         val listState = rememberLazyListState(initialFirstVisibleItemIndex = (currentIndex - 2).coerceAtLeast(0))
-                        LazyColumn(state = listState, modifier = Modifier.heightIn(max = 520.dp), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        LazyColumn(state = listState, modifier = Modifier.heightIn(max = 520.dp), contentPadding = PaddingValues(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             items(chapters, key = { it.key }) { chapter ->
                                 ChapterSheetRow(
                                     label = chapter.label,
@@ -369,22 +397,36 @@ fun ReaderScreen(vm: MainViewModel, session: ReaderSession, settings: ReaderSett
                         menu = false; sheet = null; automatic.start()
                     }
                     "settings" -> {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (session.text != null) "阅读设置" else "漫画设置", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                            IconButton(onClick = { sheet = null }) { Icon(Icons.Outlined.Close, "关闭面板") }
-                        }
-                        Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SheetHeader(
+                            title = if (session.text != null) "阅读设置" else "漫画设置",
+                            trailing = {
+                                IconButton(onClick = { sheet = null }) { Icon(Icons.Outlined.Close, "关闭面板") }
+                            }
+                        )
+                        Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             if (session.text != null) {
                                 ReadingSettings(settings, vm::updateSettings, session.preferences.mode, vm::mode, showPreview = false)
                                 if (session.novelTitle == null) {
                                     var more by remember { mutableStateOf(false) }
-                                    TextButton(onClick = { more = !more }) { Text("更多设置") }
+                                    val arrow by animateFloatAsState(if (more) 180f else 0f, tween(180), label = "更多设置箭头")
+                                    Row(
+                                        Modifier.fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { more = !more }
+                                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("更多设置", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+                                        Icon(Icons.Outlined.ExpandMore, null, Modifier.size(20.dp).rotate(arrow), tint = MaterialTheme.colorScheme.primary)
+                                    }
                                     if (more) {
-                                        Text("TXT 编码 · 当前 ${session.text.encoding}")
-                                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("AUTO" to "自动", "UTF-8" to "UTF-8", "GB18030" to "GB18030", "UTF-16LE" to "UTF-16LE").forEach { (id, label) ->
-                                            val selected = session.book.encoding == id
-                                            FilterChip(selected, { textView?.flush(); sheet = null; vm.encoding(id) }, label = { Text(label) }, colors = shelfChipColors(), border = shelfChipBorder(selected))
-                                        } }
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text("TXT 编码 · 当前 ${session.text.encoding}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("AUTO" to "自动", "UTF-8" to "UTF-8", "GB18030" to "GB18030", "UTF-16LE" to "UTF-16LE").forEach { (id, label) ->
+                                                val selected = session.book.encoding == id
+                                                FilterChip(selected, { textView?.flush(); sheet = null; vm.encoding(id) }, label = { Text(label) }, colors = shelfChipColors(), border = shelfChipBorder(selected))
+                                            } }
+                                        }
                                     }
                                 }
                             } else {
@@ -392,20 +434,43 @@ fun ReaderScreen(vm: MainViewModel, session: ReaderSession, settings: ReaderSett
                                 if (session.preferences.mode == "PAGE") ReaderChoice("阅读方向", listOf("LTR" to "从左到右", "RTL" to "从右到左"), session.preferences.direction, vm::direction)
                                 BrightnessSettings(settings, vm::updateSettings)
                                 ReaderDisplaySwitches(settings, vm::updateSettings)
-                                HorizontalDivider()
-                                TextButton(onClick = { sheet = "jump" }, modifier = Modifier.fillMaxWidth()) { Text("当前页 · ${session.position.imageIndex + 1} / ${session.comic!!.imageNames.size}") }
-                                TextButton(onClick = { sheet = "automatic" }, modifier = Modifier.fillMaxWidth()) { Text("自动阅读") }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                AppCard(
+                                    onClick = { sheet = "jump" },
+                                    containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                                    borderColor = MaterialTheme.colorScheme.outlineVariant,
+                                    shape = RoundedCornerShape(AppDimens.SmallRadius),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Icon(Icons.Outlined.Numbers, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                                        Text("当前页 · ${session.position.imageIndex + 1} / ${session.comic!!.imageNames.size}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                        Icon(Icons.Outlined.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                                AppCard(
+                                    onClick = { sheet = "automatic" },
+                                    containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                                    borderColor = MaterialTheme.colorScheme.outlineVariant,
+                                    shape = RoundedCornerShape(AppDimens.SmallRadius),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Icon(Icons.Outlined.PlayArrow, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                                        Text("自动阅读设置", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                        Icon(Icons.Outlined.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
                             }
                         }
                     }
                     "chapters" -> {
-                        Text("章节目录", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(10.dp))
+                        SheetHeader("章节目录")
                         val chapters = session.text?.chapters.orEmpty()
                         val currentIndex = chapters.indexOfLast { it.offset <= session.position.textOffset }
                         val listState = rememberLazyListState(initialFirstVisibleItemIndex = (currentIndex - 2).coerceAtLeast(0))
-                        if (chapters.isEmpty()) Text("未识别到章节标题，可以继续阅读全文。", Modifier.padding(vertical = 24.dp))
-                        else LazyColumn(state = listState, modifier = Modifier.heightIn(max = 520.dp), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (chapters.isEmpty()) Text("未识别到章节标题，可以继续阅读全文。", Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        else LazyColumn(state = listState, modifier = Modifier.heightIn(max = 520.dp), contentPadding = PaddingValues(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             itemsIndexed(chapters, key = { _, chapter -> chapter.offset }) { index, chapter ->
                                 ChapterSheetRow(
                                     label = chapter.title,
@@ -421,16 +486,18 @@ fun ReaderScreen(vm: MainViewModel, session: ReaderSession, settings: ReaderSett
                     }
                     "bookmarks" -> {
                         val bookmarks by remember(session.book.id, session.position.chapterKey) { vm.repository.dao.chapterBookmarks(session.book.id, session.position.chapterKey) }.collectAsStateWithLifecycle(emptyList())
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("手动书签", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                            TextButton(onClick = { textView?.flush(); vm.addBookmark() }) { Text("＋ 保存当前位置") }
-                        }
+                        SheetHeader(
+                            title = "手动书签",
+                            trailing = {
+                                TextButton(onClick = { textView?.flush(); vm.addBookmark() }) { Text("＋ 保存当前位置") }
+                            }
+                        )
                         if (bookmarks.isEmpty()) Text("还没有手动书签。上次阅读位置会另外自动保存。", Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         else LazyColumn(Modifier.heightIn(max = 520.dp), contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { items(bookmarks, key = { it.id }) { bookmark ->
-                            Surface(
+                            AppCard(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                borderColor = MaterialTheme.colorScheme.outlineVariant,
                                 shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -451,8 +518,11 @@ fun ReaderScreen(vm: MainViewModel, session: ReaderSession, settings: ReaderSett
                     }
                     "jump" -> {
                         var value by remember { mutableFloatStateOf(if (session.text != null) session.position.progress else session.position.imageIndex.toFloat() / (session.comic!!.imageNames.size - 1).coerceAtLeast(1)) }
-                        Text("阅读进度", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Text(if (session.text != null) "${(value * 100).toInt()}%" else "第 ${(value * (session.comic!!.imageNames.size - 1)).toInt() + 1} 页", Modifier.padding(top = 16.dp))
+                        SheetHeader("阅读进度")
+                        val display = if (session.text != null) "${(value * 100).toInt()}%" else "第 ${(value * (session.comic!!.imageNames.size - 1)).toInt() + 1} 页"
+                        Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                            Text(display, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                        }
                         ReaderSlider(value, { value = it }, valueLabel = if (session.text != null) "${(value * 100).toInt()}%" else "${(value * (session.comic!!.imageNames.size - 1)).toInt() + 1}", onFinished = {
                             if (session.text != null) {
                                 val target = (value * (session.text.text.length - 1).coerceAtLeast(0)).toInt()
@@ -464,6 +534,10 @@ fun ReaderScreen(vm: MainViewModel, session: ReaderSession, settings: ReaderSett
                                 vm.seekComic(target)
                             }
                         })
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(if (session.text != null) "0%" else "1", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (session.text != null) "100%" else "${session.comic!!.imageNames.size}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
@@ -532,7 +606,18 @@ private fun ComicContent(vm: MainViewModel, session: ReaderSession, settings: Re
                 image.page?.let { view.setPage(it) } ?: view.clearPage()
             }, modifier = Modifier.fillMaxSize())
             if (image.page == null) ComicPlaceholder(image.error, Modifier.fillMaxSize(), image.retry)
-            Text("${session.position.imageIndex + 1} / ${archive.imageNames.size}", Modifier.align(Alignment.BottomEnd).padding(16.dp), color = Color.White.copy(alpha = .65f), style = MaterialTheme.typography.labelSmall)
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color.Black.copy(alpha = 0.45f),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = if (settings.showFooterBar) 28.dp else 16.dp)
+            ) {
+                Text(
+                    "${session.position.imageIndex + 1} / ${archive.imageNames.size}",
+                    Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    color = Color.White.copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
         }
     } else {
         val state = rememberLazyListState(initialFirstVisibleItemIndex = session.position.imageIndex)
@@ -614,26 +699,42 @@ private fun ComicContent(vm: MainViewModel, session: ReaderSession, settings: Re
 @Composable
 private fun ComicPlaceholder(error: String?, modifier: Modifier, retry: (() -> Unit)?) {
     Box(modifier, contentAlignment = Alignment.Center) {
-        if (error != null) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(error, Modifier.padding(24.dp), color = Color.LightGray)
-            retry?.let { TextButton(onClick = it) { Text("重试图片") } }
+        if (error != null) Column(
+            Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(Icons.Outlined.BrokenImage, null, Modifier.size(40.dp), tint = Color.LightGray)
+            Text(error, color = Color.LightGray, style = MaterialTheme.typography.bodyMedium)
+            retry?.let { FilledTonalButton(onClick = it, shape = RoundedCornerShape(50)) { Text("重试图片") } }
         } else CircularProgressIndicator()
     }
 }
 
 @Composable
-private fun ReaderAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, description: String, action: () -> Unit) {
+private fun ReaderAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    description: String,
+    modifier: Modifier = Modifier,
+    action: () -> Unit,
+) {
     Column(
-        Modifier
-            .clip(RoundedCornerShape(12.dp))
+        modifier
+            .clip(RoundedCornerShape(AppDimens.SmallRadius))
             .clickable(onClick = action)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(vertical = 8.dp)
             .semantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(
+            Modifier.size(40.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
 

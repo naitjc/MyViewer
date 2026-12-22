@@ -53,31 +53,23 @@ internal fun SettingsScreen(vm: MainViewModel, settings: ReaderSettings, columns
     LaunchedEffect("storage" in expanded) { if ("storage" in expanded) vm.refreshStorageUsage() }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(start = AppDimens.ScreenPadding, end = AppDimens.ScreenPadding, top = 4.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(AppDimens.ItemGap)
     ) {
         item(key = "header-reading") {
-            SettingsSectionHeading("阅读")
+            SectionHeader("阅读", Modifier.padding(top = 8.dp))
         }
         item(key = "layout") {
             PreferenceCard("书架布局", "每行 $columns 本", Icons.Outlined.GridView, "layout" in expanded, { onToggleSection("layout") }) {
-                for (row in listOf(1..3, 4..6)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { count ->
-                            val selected = columns == count
-                            FilterChip(
-                                selected = selected,
-                                onClick = { onColumns(count) },
-                                label = { Text("$count 本", fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) },
-                                leadingIcon = { if (selected) Icon(Icons.Outlined.Check, null, Modifier.size(16.dp)) },
-                                shape = RoundedCornerShape(10.dp),
-                                colors = shelfChipColors(),
-                                border = shelfChipBorder(selected),
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
+                ChoiceSegments(
+                    options = (1..6).map { "$it" to "$it 本" },
+                    selected = "$columns",
+                    onSelect = { onColumns(it.toInt()) },
+                    fill = true,
+                    itemHeight = 36.dp,
+                    itemHorizontalPadding = 4.dp,
+                    textStyle = MaterialTheme.typography.labelMedium
+                )
                 Text("本数越少，封面越大。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -86,17 +78,16 @@ internal fun SettingsScreen(vm: MainViewModel, settings: ReaderSettings, columns
             PreferenceCard("小说阅读", "${settings.fontSize.toInt()} 号 · $background · ${if (settings.animation == "CURL") "仿真翻书" else "平移翻页"}", Icons.Outlined.TextFields, "reading" in expanded, { onToggleSection("reading") }) { ReadingSettings(settings, vm::updateSettings) }
         }
         item(key = "header-storage") {
-            SettingsSectionHeading("书籍与存储")
+            SectionHeader("书籍与存储", Modifier.padding(top = 8.dp))
         }
         item(key = "import") {
             PreferenceCard("导入偏好", if (settings.copyOnImport) "默认复制到应用" else "默认直接读取原文件", Icons.Outlined.FileDownload, "import" in expanded, { onToggleSection("import") }) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("默认复制到应用", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                        Text(if (settings.copyOnImport) "保存独立副本，复制后不依赖原文件" else "默认直接读取原文件，节省存储空间", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Spacer(Modifier.width(12.dp)); Switch(settings.copyOnImport, { vm.updateSettings(settings.copy(copyOnImport = it)) })
-                }
+                SettingSwitchRow(
+                    title = "默认复制到应用",
+                    caption = if (settings.copyOnImport) "保存独立副本，复制后不依赖原文件" else "默认直接读取原文件，节省存储空间",
+                    checked = settings.copyOnImport,
+                    onCheckedChange = { vm.updateSettings(settings.copy(copyOnImport = it)) }
+                )
             }
         }
         item(key = "folders") {
@@ -158,12 +149,30 @@ internal fun SettingsScreen(vm: MainViewModel, settings: ReaderSettings, columns
             }
         }
         item(key = "header-other") {
-            SettingsSectionHeading("其他")
+            SectionHeader("其他", Modifier.padding(top = 8.dp))
         }
         item(key = "about") {
             PreferenceCard("关于 MyViewer", "版本 ${BuildConfig.VERSION_NAME}", Icons.Outlined.Info, "about" in expanded, { onToggleSection("about") }) {
-                Text("TXT 小说 · ZIP 与在线漫画", style = MaterialTheme.typography.bodyMedium)
-                Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier.size(44.dp),
+                        shape = RoundedCornerShape(AppDimens.SmallRadius),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.AutoStories, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("MyViewer", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("版本 ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("TXT 小说 · ZIP 与在线漫画", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
     }
@@ -201,58 +210,40 @@ internal fun formatFileSize(bytes: Long): String {
 }
 
 @Composable
-private fun SettingsSectionHeading(title: String) {
-    Text(
-        title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 4.dp, top = 8.dp)
-    )
-}
-
-@Composable
 private fun PreferenceCard(title: String, subtitle: String, icon: ImageVector, expanded: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val arrow by animateFloatAsState(if (expanded) 180f else 0f, tween(180), label = "设置分组箭头")
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
-        shadowElevation = 0.dp
-    ) {
-        Column {
-            Row(
-                Modifier.fillMaxWidth()
-                    .clickable(role = Role.Button, onClickLabel = if (expanded) "收起$title" else "展开$title", onClick = onToggle)
-                    .semantics { contentDescription = "${title}分组"; stateDescription = if (expanded) "已展开" else "已收起" }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+    AppCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth()
+                .clickable(role = Role.Button, onClickLabel = if (expanded) "收起$title" else "展开$title", onClick = onToggle)
+                .semantics { contentDescription = "${title}分组"; stateDescription = if (expanded) "已展开" else "已收起" }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = RoundedCornerShape(AppDimens.SmallRadius),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
             ) {
-                Surface(
-                    modifier = Modifier.size(40.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(icon, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
-                    }
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Icon(Icons.Outlined.ExpandMore, null, Modifier.size(22.dp).rotate(arrow), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            androidx.compose.animation.AnimatedVisibility(
-                visible = expanded,
-                enter = expandVertically(tween(180)) + fadeIn(tween(180)),
-                exit = shrinkVertically(tween(140)) + fadeOut(tween(140))
-            ) {
-                Column(Modifier.fillMaxWidth()) {
-                    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
-                }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.Outlined.ExpandMore, null, Modifier.size(22.dp).rotate(arrow), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(tween(180)) + fadeIn(tween(180)),
+            exit = shrinkVertically(tween(140)) + fadeOut(tween(140))
+        ) {
+            Column(Modifier.fillMaxWidth()) {
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
             }
         }
     }
